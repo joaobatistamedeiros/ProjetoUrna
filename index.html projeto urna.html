@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urna Eletrônica 2026</title>
+    <style>
+        :root {
+            --bg-urna: #353b48;
+            --teclado: #222;
+            --tela-cor: #dcdde1;
+            --confirma: #44bd32;
+            --corrige: #e1b12c;
+            --branco: #ffffff;
+        }
+
+        body {
+            background-color: #7f8c8d;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        .urna {
+            background-color: var(--bg-urna);
+            padding: 30px;
+            display: flex;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+        }
+
+        .tela {
+            width: 600px;
+            height: 420px;
+            background-color: var(--tela-cor);
+            border: 5px solid #555;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .cargo-nome { font-size: 24px; font-weight: bold; margin: 5px 0; text-transform: uppercase; color: #111; }
+        .numeros-display { display: flex; gap: 8px; margin: 15px 0; height: 50px; }
+        .quadrado {
+            width: 38px; height: 50px; border: 2px solid #000;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 28px; background: #fff;
+        }
+        .pisca { animation: flash 0.8s infinite; }
+        @keyframes flash { 50% { border-color: transparent; } }
+
+        .info-candidato { font-size: 18px; line-height: 1.4; margin-top: 5px; font-weight: bold; }
+
+        .container-fotos {
+            position: absolute;
+            right: 15px;
+            top: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+        }
+        .foto-candidato { border: 2px solid #333; background: #fff; text-align: center; }
+        .foto-candidato img { width: 100px; height: 130px; object-fit: cover; display: block; }
+        .foto-candidato.menor img { width: 75px; height: 100px; }
+        .foto-candidato span { font-size: 9px; font-weight: bold; background: #eee; display: block; padding: 2px; border-top: 1px solid #333;}
+
+        .teclado { margin-left: 30px; background: var(--teclado); padding: 20px; border-radius: 8px; }
+        .teclado-linha { display: flex; justify-content: center; }
+        .btn-num {
+            width: 65px; height: 45px; background: #111; color: white;
+            margin: 6px; border-radius: 5px; cursor: pointer;
+            font-size: 24px; border: none; box-shadow: 0 4px #000;
+        }
+        .btn-num:active { transform: translateY(2px); box-shadow: 0 2px #000; }
+
+        .controles { display: flex; justify-content: space-between; margin-top: 20px; gap: 8px; }
+        .btn-acao { padding: 10px; font-size: 10px; font-weight: bold; cursor: pointer; border: none; border-radius: 3px; text-transform: uppercase; }
+        .b-branco { background: var(--branco); width: 80px; }
+        .b-corrige { background: var(--corrige); width: 80px; }
+        .b-confirma { background: var(--confirma); width: 110px; height: 60px; font-size: 13px; }
+
+        .fim { font-size: 110px; font-weight: bold; display: flex; justify-content: center; align-items: center; flex: 1; letter-spacing: 5px; }
+        .instrucoes { border-top: 2px solid #333; margin-top: auto; padding-top: 10px; font-size: 11px; color: #222; }
+    </style>
+</head>
+<body>
+
+<div class="urna">
+    <div class="tela">
+        <div id="interface" style="height: 100%; display: flex; flex-direction: column;">
+            <div id="cabecalho" style="visibility:hidden; font-size: 13px; font-weight: bold;">SEU VOTO PARA</div>
+            <div class="cargo-nome" id="cargo-txt">CARGO</div>
+            <div class="numeros-display" id="blocos-num"></div>
+            <div id="info-cand" class="info-candidato"></div>
+            <div class="container-fotos" id="fotos-area"></div>
+            <div class="instrucoes" id="instrucoes-texto" style="display:none">
+                Aperte a tecla:<br>
+                CONFIRMA para CONFIRMAR / CORRIGE para REINICIAR
+            </div>
+        </div>
+    </div>
+
+    <div class="teclado">
+        <div class="teclado-linha">
+            <button class="btn-num" onclick="clique('1')">1</button>
+            <button class="btn-num" onclick="clique('2')">2</button>
+            <button class="btn-num" onclick="clique('3')">3</button>
+        </div>
+        <div class="teclado-linha">
+            <button class="btn-num" onclick="clique('4')">4</button>
+            <button class="btn-num" onclick="clique('5')">5</button>
+            <button class="btn-num" onclick="clique('6')">6</button>
+        </div>
+        <div class="teclado-linha">
+            <button class="btn-num" onclick="clique('7')">7</button>
+            <button class="btn-num" onclick="clique('8')">8</button>
+            <button class="btn-num" onclick="clique('9')">9</button>
+        </div>
+        <div class="teclado-linha">
+            <button class="btn-num" onclick="clique('0')">0</button>
+        </div>
+        <div class="controles">
+            <button class="btn-acao b-branco" onclick="branco()">BRANCO</button>
+            <button class="btn-acao b-corrige" onclick="corrige()">CORRIGE</button>
+            <button class="btn-acao b-confirma" onclick="confirma()">CONFIRMA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // Função do som clássico (Plim-Plim)
+    function tocarSomUrna() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const frequencias = [440, 440, 554];
+        frequencias.forEach((f, i) => {
+            setTimeout(() => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.type = 'square'; osc.frequency.value = f;
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+            }, i * 150);
+        });
+    }
+
+    const dados = [
+        {
+            titulo: 'DEPUTADO FEDERAL',
+            digitos: 4,
+            candidatos: {
+                "1010": { nome: "MARCOSG CODIN", partido: "PL", foto: "https://uploads.metroimg.com/wp-content/uploads/2024/11/26181157/Deputado-Marcos-Pollon.jpg" },
+                "1313": { nome: "SARA SOCIAL", partido: "PT", foto: "https://averdade.org.br/wp-content/uploads/2024/04/P11-_-Sarah.jpg" },
+                "1515": { nome: "CARLOS CENTRO", partido: "MDB", foto: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhTXmzpD4eo_ms5r1OvLdzrWZF2C2igw3_Ef6ujUatRnscn7Rak131vRJSBQURxXCg8ZdYdl9EpNgLeR2ba4edtaqzAcajZKBVjMTffC7xi86XzhFU_Y6avv2Bb2JLik-UO9EBfexsub0_Df9bg15Sng8MYFA_rTLkoPlSueChes57zx65FJU_9H3fr-7k/w1600/MDB.jpeg" },
+                "4545": { nome: "ANA GESTÃO", partido: "PSDB", foto: "https://tse4.mm.bing.net/th/id/OIP.mTivAKVsqtBNEUVOrxj9PAHaEN?r=0&pid=ImgDet&w=474&h=269&rs=1&o=7&rm=3" },
+                "5050": { nome: "BRUNO SOL", partido: "PSOL", foto: "https://www.autoindustria.com.br/wp-content/uploads/2026/04/NAASSON-11-1280x640.jpg" }
+            }
+        },
+        {
+            titulo: 'PRESIDENTE',
+            digitos: 2,
+            candidatos: {
+                "22": { 
+                    nome: "BOLSONARO", 
+                    partido: "PL", 
+                    vice: "BRAGA NETTO", 
+                    foto: "https://img.20mn.fr/0wLNavN_SRehTEl4euR1wik/1200x768_files-in-this-file-photo-taken-on-september-07-2022-brazilian-president-jair-bolsonaro-waves-at-the-crowd-during-a-military-parade-to-mark-brazil-s-200th-anniversary-of-independence-in-brasilia-the-outgoing-brazilian-president-jair-bolsonaro-beaten-in-all-the-polls-by-his-sworn-enemy-lula-says-he-is-sure-of-his-victory-in-the-first-round-of-the-october-2-2022-election-after-four-years-of-a-mandate-marked-by-crises-photo-by-evaristo-sa-afp", 
+                    fotoVice: "https://causaoperaria.org.br/wp-content/uploads/2024/11/braga.jpg" 
+                },
+                "13": { 
+                    nome: "LULA", 
+                    partido: "PT", 
+                    vice: "ALCKMIN", 
+                    foto: "https://grandepiaui.com/media/image_bank/2022/10/thumbs/luiz-inacio-lula-da-silva-novo-presidente-do-brasil.png.1200x0_q70_crop.png", 
+                    fotoVice: "https://cdn.folhape.com.br/img/pc/1100/1/dn_arquivo/2023/08/53053290124-15072d8cba-o-0.jpg" 
+                },
+                "12": { 
+                    nome: "CIRO GOMES", 
+                    partido: "PDT", 
+                    vice: "ANA PAULA", 
+                    foto: "https://media.gazetadopovo.com.br/2025/10/05162854/Ciro-Gomes-2026.jpg.webp", 
+                    fotoVice: "https://www.bnews.com.br/media/_versions/marco_2023/vice_prefeita_ana_paula_matos_widelg_widelg.jpg" 
+                },
+                "15": { 
+                    nome: "SIMONE TEBET", 
+                    partido: "MDB", 
+                    vice: "MARA GABRILLI", 
+                    foto: "https://th.bing.com/th?id=OIF.eX0EA2DWLhs2Jb3%2f5Hpc9A&r=0&rs=1&pid=ImgDetMain&o=7&rm=3", 
+                    fotoVice: "https://midias.correiobraziliense.com.br/_midias/jpg/2022/08/02/675x450/1_52258965865_830a6d3be5_c-26151966.jpg?20220802164313?20220802164313"
+                }
+            }
+        }
+    ];
+
+    let etapaAtual = 0;
+    let numeroDigitado = "";
+    let votoBranco = false;
+    let layoutOriginal = document.getElementById('interface').innerHTML;
+
+    function iniciarEtapa() {
+        let etapa = dados[etapaAtual];
+        numeroDigitado = "";
+        votoBranco = false;
+        
+        document.getElementById('interface').innerHTML = layoutOriginal;
+        document.getElementById('cabecalho').style.visibility = "hidden";
+        document.getElementById('cargo-txt').innerText = etapa.titulo;
+        document.getElementById('info-cand').innerHTML = "";
+        document.getElementById('fotos-area').innerHTML = "";
+        document.getElementById('instrucoes-texto').style.display = "none";
+        
+        let htmlBlocos = "";
+        for(let i=0; i < etapa.digitos; i++) {
+            htmlBlocos += `<div class="quadrado ${i===0 ? 'pisca' : ''}"></div>`;
+        }
+        document.getElementById('blocos-num').innerHTML = htmlBlocos;
+    }
+
+    function clique(n) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        let etapa = dados[etapaAtual];
+        if (numeroDigitado.length < etapa.digitos) {
+            numeroDigitado += n;
+            atualizarTela();
+        }
+    }
+
+    function atualizarTela() {
+        let etapa = dados[etapaAtual];
+        let blocos = document.querySelectorAll('.quadrado');
+        for(let i=0; i < etapa.digitos; i++) {
+            blocos[i].innerText = numeroDigitado[i] || "";
+            blocos[i].classList.remove('pisca');
+            if (i === numeroDigitado.length) blocos[i].classList.add('pisca');
+        }
+
+        if (numeroDigitado.length === etapa.digitos) {
+            let cand = etapa.candidatos[numeroDigitado];
+            document.getElementById('cabecalho').style.visibility = "visible";
+            document.getElementById('instrucoes-texto').style.display = "block";
+            if (cand) {
+                document.getElementById('info-cand').innerHTML = `NOME: ${cand.nome}<br>PARTIDO: ${cand.partido}` + (cand.vice ? `<br>VICE: ${cand.vice}` : "");
+                let htmlFotos = `<div class="foto-candidato"><img src="${cand.foto}"><span>${etapa.titulo}</span></div>`;
+                if(cand.fotoVice) htmlFotos += `<div class="foto-candidato menor"><img src="${cand.fotoVice}"><span>VICE</span></div>`;
+                document.getElementById('fotos-area').innerHTML = htmlFotos;
+            } else {
+                document.getElementById('info-cand').innerHTML = `<h2 class="pisca" style="color: #c0392b">VOTO NULO</h2>`;
+            }
+        }
+    }
+
+    function branco() {
+        if (numeroDigitado === "") {
+            votoBranco = true;
+            document.getElementById('cabecalho').style.visibility = "visible";
+            document.getElementById('blocos-num').innerHTML = "";
+            document.getElementById('info-cand').innerHTML = `<h1 class="pisca" style="text-align:center; margin-top:20px">VOTO EM BRANCO</h1>`;
+            document.getElementById('fotos-area').innerHTML = "";
+            document.getElementById('instrucoes-texto').style.display = "block";
+        }
+    }
+
+    function corrige() { iniciarEtapa(); }
+
+    function confirma() {
+        let etapa = dados[etapaAtual];
+        if (votoBranco || numeroDigitado.length === etapa.digitos) {
+            
+            // Toca o som em cada confirmação
+            tocarSomUrna();
+            
+            etapaAtual++;
+            if (dados[etapaAtual]) {
+                iniciarEtapa();
+            } else {
+                // TELA DE FIM
+                document.getElementById('interface').innerHTML = `<div class="fim">FIM</div>`;
+                
+                // Reinicia a urna após 5 segundos voltando para o início
+                setTimeout(() => {
+                    etapaAtual = 0;
+                    iniciarEtapa();
+                }, 5000);
+            }
+        }
+    }
+
+    iniciarEtapa();
+</script>
+</body>
+</html>
